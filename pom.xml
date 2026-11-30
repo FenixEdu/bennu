@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
@@ -14,10 +16,13 @@
     <packaging>pom</packaging>
 
     <properties>
-        <!-- ************************************************************************************************ -->
+        <!--
+        ************************************************************************************************ -->
         <!-- * DEPENDENCIES VERSIONS * -->
-        <!-- * Please keep this list sorted alphabetically or you will feel the wrath of a Bennu Developer * -->
-        <!-- ************************************************************************************************ -->
+        <!-- * Please keep this list sorted alphabetically or you will feel the wrath of a Bennu
+        Developer * -->
+        <!--
+        ************************************************************************************************ -->
         <version.javax.ws.rs.javax.ws.rs.api>2.0.1</version.javax.ws.rs.javax.ws.rs.api>
         <version.net.sf.cron4j.cron4j>2.2.5</version.net.sf.cron4j.cron4j>
         <version.org.fenixedu.fenixedu.commons>6.5.0</version.org.fenixedu.fenixedu.commons>
@@ -81,11 +86,11 @@
                 <artifactId>pebble</artifactId>
                 <version>${version.com.mitchellbosecke.pebble}</version>
             </dependency>
-	        <dependency>
-	            <groupId>org.apache.tika</groupId>
-	            <artifactId>tika-core</artifactId>
-	            <version>${version.org.apache.tika.tika-core}</version>
-	        </dependency>
+            <dependency>
+                <groupId>org.apache.tika</groupId>
+                <artifactId>tika-core</artifactId>
+                <version>${version.org.apache.tika.tika-core}</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework</groupId>
                 <artifactId>spring-webmvc</artifactId>
@@ -124,9 +129,10 @@
         </repository>
         <repository>
             <id>dsi-maven-artifacts</id>
-            <url>https://fenix-ashes.ist.utl.pt/nexus/repository/dsi-private-repo</url>
+            <url>https://nexus.dsi.tecnico.ulisboa.pt/repository/dsi-private-repo</url>
         </repository>
-        <!-- OpenSAML (required by spring-security-saml2-service-provider) is only distributed through the Shibboleth repository -->
+        <!-- OpenSAML (required by spring-security-saml2-service-provider) is only distributed
+        through the Shibboleth repository -->
         <repository>
             <id>shibboleth-releases</id>
             <url>https://build.shibboleth.net/maven/releases/</url>
