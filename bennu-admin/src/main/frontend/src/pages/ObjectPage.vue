@@ -17,13 +17,7 @@
         <div class="row">
           <router-link class="mono" :to="`/classes/${object.type}`">{{ object.type }}</router-link>
           <span class="badge info mono">{{ object.oid }}</span>
-          <button type="button" class="copy" :aria-label="$t('object.copyOid')" :title="$t(copied ? 'common.copied' : 'object.copyOid')" @click="copy">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path v-if="copied" d="m3 8.5 3.3 3.3L13 4.8" />
-              <path v-else d="M7 5.5h5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 12V7A1.5 1.5 0 0 1 7 5.5zM10.500 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.500h1.5" />
-            </svg>
-          </button>
-          <span class="sr-only" role="status">{{ copied ? $t('common.copied') : '' }}</span>
+          <copy-button :text="object.oid" :label="$t('object.copyOid')" />
         </div>
         <div v-if="object.superclasses.length" class="muted">
           {{ $t('object.extends') }}
@@ -43,6 +37,7 @@
 <script>
 import api from '@/shared/api.js'
 import store, { perform, read, visit } from '@/shared/store.js'
+import CopyButton from '@/shared/components/CopyButton.vue'
 import AttributesTab from '@/pages/AttributesTab.vue'
 import RelationsTab from '@/pages/RelationsTab.vue'
 import CollectionsTab from '@/pages/CollectionsTab.vue'
@@ -50,9 +45,9 @@ import MethodsTab from '@/pages/MethodsTab.vue'
 
 export default {
   name: 'ObjectPage',
-  components: { AttributesTab, RelationsTab, CollectionsTab, MethodsTab },
+  components: { CopyButton, AttributesTab, RelationsTab, CollectionsTab, MethodsTab },
   props: { oid: { type: String, required: true } },
-  data: () => ({ object: null, error: null, chosenTab: 'attributes', copied: false }),
+  data: () => ({ object: null, error: null, chosenTab: 'attributes' }),
   computed: {
     editing () { return Boolean(store.session) },
     trail () { return store.trail },
@@ -100,18 +95,11 @@ export default {
       } catch (e) {
         this.error = e
       }
-    },
-    async copy () {
-      await navigator.clipboard.writeText(this.object.oid)
-      this.copied = true
-      setTimeout(() => { this.copied = false }, 1500)
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
-.copy { display: inline-flex; padding: .3rem; border: 0; border-radius: 4px; background: none; color: #65747d; cursor: pointer;
-  &:hover, &:focus-visible { color: #007db3; background: #eef2f5; } }
 .trail { display: flex; flex-wrap: wrap; gap: .4rem; }
 </style>

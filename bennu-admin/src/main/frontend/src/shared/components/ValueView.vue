@@ -14,6 +14,8 @@
 </template>
 
 <script>
+import { textOf } from '@/shared/text.js'
+
 const isReference = value => Boolean(value && typeof value === 'object' && value.oid && value.type && 'label' in value)
 
 /** Any value sent by the API: text, JSON, a reference to an object, or a list of them. */
@@ -25,7 +27,7 @@ export default {
     isReference () { return isReference(this.value) },
     isListOfObjects () { return Array.isArray(this.value) && this.value.some(isReference) },
     isJson () { return typeof this.value === 'object' },
-    text () { return this.isJson ? JSON.stringify(this.value, null, 2) : String(this.value) },
+    text () { return textOf(this.value) },
     shown () { return this.expanded || this.text.length <= this.limit ? this.text : this.text.slice(0, this.limit) + '…' }
   }
 }

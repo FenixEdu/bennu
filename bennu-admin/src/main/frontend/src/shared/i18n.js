@@ -17,7 +17,7 @@ const pt = {
     range: '{from}–{to} de {total}', yes: 'Sim', no: 'Não'
   },
   object: {
-    copyOid: 'Copiar OID', attributes: 'Atributos', relations: 'Relações', collections: 'Coleções', methods: 'Métodos', delete: 'Eliminar',
+    copyOid: 'Copiar OID', copyValue: 'Copiar o valor de {name}', attributes: 'Atributos', relations: 'Relações', collections: 'Coleções', methods: 'Métodos', delete: 'Eliminar',
     confirmDelete: 'Eliminar este objeto? É invocado o método delete() do objeto, dentro da sessão de edição.',
     extends: 'Estende', openCollection: 'Abrir', count: 'Contar', objects: 'Objetos', change: 'Alterar', clear: 'Limpar',
     remove: 'Remover', add: 'Adicionar', filterCollection: 'Filtrar por OID ou tipo', bytes: '{count} bytes',
@@ -76,7 +76,7 @@ const en = {
     range: '{from}–{to} of {total}', yes: 'Yes', no: 'No'
   },
   object: {
-    copyOid: 'Copy OID', attributes: 'Attributes', relations: 'Relations', collections: 'Collections', methods: 'Methods', delete: 'Delete',
+    copyOid: 'Copy OID', copyValue: 'Copy the value of {name}', attributes: 'Attributes', relations: 'Relations', collections: 'Collections', methods: 'Methods', delete: 'Delete',
     confirmDelete: 'Delete this object? Its delete() method is invoked, inside the edit session.',
     extends: 'Extends', openCollection: 'Open', count: 'Count', objects: 'Objects', change: 'Change', clear: 'Clear',
     remove: 'Remove', add: 'Add', filterCollection: 'Filter by OID or type', bytes: '{count} bytes',

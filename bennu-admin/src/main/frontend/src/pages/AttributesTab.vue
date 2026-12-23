@@ -15,7 +15,10 @@
               <span v-else-if="slot.size !== undefined">
                 {{ $t('object.bytes', { count: slot.size }) }} <a :href="contentUrl(slot)">{{ $t('object.download') }}</a>
               </span>
-              <value-view v-else :value="slot.value" />
+              <div v-else class="copyable">
+                <value-view :value="slot.value" />
+                <copy-button v-if="textOf(slot.value)" :text="textOf(slot.value)" :label="$t('object.copyValue', { name: slot.name })" />
+              </div>
             </td>
             <td>
               <span class="mono"><class-name :name="slot.type" /></span>
@@ -38,12 +41,14 @@
 <script>
 import api from '@/shared/api.js'
 import store, { sessionId } from '@/shared/store.js'
+import CopyButton from '@/shared/components/CopyButton.vue'
 import ValueView from '@/shared/components/ValueView.vue'
 import ValueDialog from '@/shared/components/ValueDialog.vue'
+import { textOf } from '@/shared/text.js'
 
 export default {
   name: 'AttributesTab',
-  components: { ValueView, ValueDialog },
+  components: { CopyButton, ValueView, ValueDialog },
   props: { object: { type: Object, required: true } },
   data: () => ({ query: '', edited: null }),
   computed: {
@@ -53,10 +58,16 @@ export default {
       return this.object.slots.filter(slot => `${slot.name} ${slot.type} ${JSON.stringify(slot.value)}`.toLowerCase().includes(query))
     }
   },
-  methods: { contentUrl (slot) { return api.contentUrl(this.object.oid, slot.name, sessionId()) } }
+  methods: {
+    contentUrl (slot) { return api.contentUrl(this.object.oid, slot.name, sessionId()) },
+    // the whole value, even when only the beginning is shown
+    textOf
+  }
 }
 </script>
 
 <style scoped>
 .value { min-width: 16rem; overflow-wrap: anywhere; }
+.copyable { display: flex; align-items: flex-start; gap: .4rem; }
+.copyable > :last-child:not(:first-child) { flex: none; margin: -.2rem 0; }
 </style>
