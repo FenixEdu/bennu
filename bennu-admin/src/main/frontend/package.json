@@ -1,0 +1,27 @@
+{
+  "name": "bennu-domain-browser",
+  "version": "1.0.0",
+  "description": "Bennu Domain Browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npm run serve",
+    "serve": "vite dev",
+    "build": "vite build",
+    "clean:dist": "node scripts/clean.cjs ../webapp/bennu-admin/domain-browser dist",
+    "copy": "node scripts/copy.cjs dist ../webapp/bennu-admin/domain-browser",
+    "package:production": "npm run clean:dist && npm run build && npm run copy"
+  },
+  "dependencies": {
+    "@fontsource/source-sans-pro": "^5.0.8",
+    "axios": "^1.13.6",
+    "vue": "~2.7.16",
+    "vue-i18n": "^8.28.2",
+    "vue-router": "^3.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue2": "^2.3.3",
+    "sass": "^1.89.2",
+    "vite": "^6.3.5"
+  }
+}

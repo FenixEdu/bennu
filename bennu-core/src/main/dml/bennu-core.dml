@@ -174,6 +174,43 @@ relation UserProfileNameIndexes {
     }
 }
 
+/* Audit Log */
+
+public class AuditLogEntry {
+    protected long sequenceNumber;
+    /* epoch millis: a DateTime would lose precision in the database, and the checksum would no longer match */
+    protected long recordedAtMillis;
+    protected String username;
+    protected String objectId;
+    protected String objectType;
+    protected String operation;
+    protected String field;
+    protected String oldValue;
+    protected String newValue;
+    /* what groups several entries together, such as an edit session of the domain browser */
+    protected String context;
+    protected String previousChecksum;
+    protected String checksum (REQUIRED);
+}
+
+relation AuditLogHead {
+    protected Bennu playsRole bennuOfLastEntry {
+        multiplicity 0..1;
+    }
+    protected AuditLogEntry playsRole lastAuditLogEntry {
+        multiplicity 0..1;
+    }
+}
+
+relation AuditLogChain {
+    protected AuditLogEntry playsRole previous {
+        multiplicity 0..1;
+    }
+    protected AuditLogEntry playsRole next {
+        multiplicity 0..1;
+    }
+}
+
 /* Authorization Groups */
 
 public class groups.PersistentGroup {

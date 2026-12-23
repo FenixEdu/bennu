@@ -1,0 +1,60 @@
+@use 'sass:color';
+
+// The palette and shapes of fenixedu-connect and SIADAP
+$primary: #009de0;
+$dark: #45555f;
+$border: #dde3e7;
+$danger: #e13232;
+$warn: #f29d00;
+$ok: #21a179;
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Source Sans Pro', system-ui, sans-serif; color: $dark; background: #f7f9fa; font-size: 15px; }
+a { color: #007db3; text-decoration: none; &:hover { text-decoration: underline; } }
+h1 { font-size: 1.7rem; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 1.2rem; margin: 1.8rem 0 .6rem; }
+:focus-visible { outline: 2px solid $primary; outline-offset: 1px; }
+.container { padding: 1.2rem 2rem 7rem; max-width: 1500px; margin: 0 auto; }
+.card { background: #fff; border: 1px solid $border; border-radius: 6px; padding: 1rem 1.2rem; margin: 1rem 0; }
+.muted { color: #65747d; font-size: .88rem; }
+.mono { font-family: ui-monospace, monospace; font-size: .85rem; overflow-wrap: anywhere; }
+.pre { white-space: pre-wrap; }
+.row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.spread { justify-content: space-between; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+input:not([type=checkbox]), select, textarea {
+  font: inherit; color: inherit; padding: .4rem .5rem; border: 1px solid #b9c4cb; border-radius: 4px; background: #fff; max-width: 100%;
+  &:disabled { background: #f0f3f5; }
+}
+textarea { width: 100%; min-height: 6rem; }
+label { font-weight: 600; font-size: .9rem; &.check { font-weight: 400; display: inline-flex; gap: .35rem; align-items: center; } }
+
+.btn {
+  font: inherit; padding: .4rem 1rem; border-radius: 4px; border: 1px solid #007db3; background: #007db3; color: #fff; cursor: pointer;
+  &:hover:not(:disabled) { filter: brightness(.93); }
+  &:disabled { opacity: .5; cursor: default; }
+  &.secondary { background: #fff; color: #007db3; }
+  &.danger { background: $danger; border-color: $danger; }
+  &.small { padding: .15rem .6rem; font-size: .85rem; }
+}
+.link { font: inherit; border: 0; background: none; padding: 0; color: #007db3; cursor: pointer; &:hover { text-decoration: underline; } }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: .95rem; }
+th, td { border-bottom: 1px solid $border; padding: .5rem .6rem; text-align: left; vertical-align: top; }
+th { background: #eef2f4; font-weight: 600; white-space: nowrap; }
+tbody tr:hover td { background: #fafcfd; }
+td.actions { white-space: nowrap; text-align: right; }
+
+.badge { display: inline-block; padding: .05rem .5rem; border-radius: 10px; font-size: .8rem; background: #eef2f4; white-space: nowrap;
+  &.ok { background: #d6f2e8; } &.warn { background: #ffecc2; } &.danger { background: #fbd5d5; } &.info { background: #d4eefb; } }
+.alert { padding: .7rem 1rem; border-radius: 4px; margin: .8rem 0; overflow-wrap: anywhere;
+  &.error { background: #fdecec; border: 1px solid color.adjust($danger, $lightness: 30%); }
+  &.warn { background: #fff6e0; border: 1px solid color.adjust($warn, $lightness: 30%); }
+  &.ok { background: #e7f7f1; border: 1px solid color.adjust($ok, $lightness: 35%); }
+  &.info { background: #e8f6fd; border: 1px solid color.adjust($primary, $lightness: 40%); } }
+
+.tabs { display: flex; flex-wrap: wrap; gap: .2rem; border-bottom: 1px solid $border; margin: 1.2rem 0 1rem;
+  button { font: inherit; background: none; border: none; padding: .5rem 1rem; cursor: pointer; color: $dark; border-bottom: 3px solid transparent;
+    &[aria-selected=true] { border-bottom-color: $primary; font-weight: 600; } } }

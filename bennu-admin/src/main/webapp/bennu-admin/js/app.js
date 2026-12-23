@@ -43,10 +43,11 @@ app.config(['$stateProvider', '$urlRouterProvider',
         // Domain Browser
         $stateProvider.state('domain-browser', {
             url: '/domain-browser',
+            template: '',
             controller: 'DomainBrowserController'
         }).state('domain-browser-object', {
             url: '/domain-browser/:id',
-            templateUrl: contextPath + '/bennu-admin/template/DomainBrowser.html',
+            template: '',
             controller: 'DomainBrowserController'
         });
 
@@ -554,59 +555,10 @@ app.controller('MonitoringController', ['$scope', '$http', function ($scope, $ht
     $scope.reload(true);
 }]);
 
-app.controller('DomainBrowserController', ['$scope', '$http', '$state',
-    function ($scope, $http, $state) {
-        if (!$state.params.id) {
-            $state.go('domain-browser-object', {'id': 1});
-            return;
-        }
-        $scope.oid = $state.params.id;
-        $scope.$root.pageTitle = $scope.oid + ' - System Monitoring';
-        $scope.reload = function () {
-            $state.go('domain-browser-object', {id: $scope.oid});
-        };
-        $scope.exploreRelation = function (name) {
-            $scope.relation = name;
-            $scope.relations = $scope.relError = null;
-            $scope.currentPage = 0;
-            $http.get(contextPath + '/api/bennu-core/domain-browser/' + $scope.oid + '/' + name).success(function (data) {
-                $scope.relations = chunk(data, 15);
-                $scope.totalEntries = data.length;
-            }).error(function (data, code) {
-                $scope.relError = code;
-            });
-        }
-        $scope.nextPage = function () {
-            if ($scope.currentPage < $scope.relations.length - 1)
-                $scope.currentPage++;
-        }
-        $scope.relationCounts = {};
-        $scope.loadRelationCount = function (name) {
-            $scope.relationCounts[name] = -1;
-            $http.get(contextPath + '/api/bennu-core/domain-browser/' + $scope.oid + '/' + name + '/count').success(function (data) {
-                $scope.relationCounts[data.name] = data.size;
-            }).error(function (data, code) {
-                $scope.relError = code;
-            });
-        }
-        $scope.previousPage = function () {
-            if ($scope.currentPage > 0)
-                $scope.currentPage--;
-        }
-        $scope.copyToClipboard = function(text, $event) {
-            if (!text) return;
-            copy(text, $event)
-        };
-        $(".modal-backdrop").remove();
-        $("body").removeClass('modal-open');
-        $scope.error = null;
-        $http.get(contextPath + '/api/bennu-core/domain-browser/' + $scope.oid).success(function (data) {
-            $scope.data = data;
-        }).error(function (data, code) {
-            $scope.error = code;
-            $scope.id = $scope.oid;
-        });
-    }]);
+// The domain browser is now a separate interface. This keeps the menu entries and the old links working.
+app.controller('DomainBrowserController', ['$state', function ($state) {
+    location.replace(contextPath + '/bennu-admin/domain-browser/index.html#/' + ($state.params.id ? 'objects/' + $state.params.id : ''));
+}]);
 
 app.controller('PortalConfigurationController', ['$scope', '$http', function ($scope, $http) {
     $scope.$root.pageTitle = 'Portal Configuration';

@@ -24,6 +24,7 @@ import javax.servlet.annotation.WebListener;
 import org.fenixedu.bennu.core.api.SystemResource;
 import org.fenixedu.bennu.core.bootstrap.BootstrapperRegistry;
 import org.fenixedu.bennu.core.domain.Bennu;
+import org.fenixedu.bennu.core.domainbrowser.EditSessions;
 import org.fenixedu.bennu.core.rest.BennuJerseyRestApplication;
 import org.fenixedu.bennu.core.rest.Healthcheck;
 import org.fenixedu.bennu.core.signals.Signal;
@@ -95,6 +96,7 @@ public class BennuCoreContextListener implements ServletContextListener {
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
+        EditSessions.shutdown();
         Signal.shutdown();
         FenixFramework.shutdown();
         interruptThreads();

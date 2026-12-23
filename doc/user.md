@@ -43,3 +43,7 @@ In ```https://example.domain/bennu-scheduler-ui/#custom``` the administrator can
 ![Custom Task](img/custom-task.png)
 
 This feature is just as powerful as it is dangerous, use with caution.
+
+## Domain Browser
+
+See [Domain Browser](domain-browser.md).

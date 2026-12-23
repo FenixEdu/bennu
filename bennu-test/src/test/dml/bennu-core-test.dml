@@ -3,3 +3,42 @@ package org.fenixedu.bennu.core.example.domain;
 class groups.UsersCreatedAfterGroup extends .org.fenixedu.bennu.core.domain.groups.PersistentGroup {
     DateTime date;
 }
+
+/* Used by the tests of the domain browser */
+
+valueType java.math.BigDecimal as BigDecimal {
+    externalizeWith {
+        String toPlainString();
+    }
+}
+
+class browser.Shelf {
+    String name (REQUIRED);
+}
+
+class browser.Book {
+    protected String title (REQUIRED);
+    Integer pages;
+    long copies;
+    boolean available;
+    BigDecimal price;
+    DateTime boughtAt;
+    LocalDate publishedOn;
+    LocalizedString summary;
+    Locale language;
+    JsonElement data;
+    bytearray cover;
+}
+
+class browser.Comic extends browser.Book {
+    String artist;
+}
+
+relation ShelfBooks {
+    browser.Shelf playsRole shelf {
+        multiplicity 0..1;
+    }
+    protected browser.Book playsRole book {
+        multiplicity *;
+    }
+}

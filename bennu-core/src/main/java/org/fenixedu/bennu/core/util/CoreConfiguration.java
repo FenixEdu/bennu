@@ -75,6 +75,11 @@ public class CoreConfiguration {
         defaultValue = "")
         public String jwtKey();
 
+        @ConfigurationProperty(key = "domain.browser.session.timeout",
+                description = "Minutes without activity after which an edit session of the domain browser is aborted",
+                defaultValue = "15")
+        public Integer domainBrowserSessionTimeout();
+
         /**
          * Gets the maximum size allowed for multipart/form-data requests.
          * 

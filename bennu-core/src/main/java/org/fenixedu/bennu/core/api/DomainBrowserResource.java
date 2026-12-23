@@ -1,278 +1,276 @@
 package org.fenixedu.bennu.core.api;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.util.Base64;
-import java.util.HashSet;
-import java.util.Objects;
-import java.util.Set;
+import java.util.function.Supplier;
 
+import javax.ws.rs.Consumes;
+import javax.ws.rs.DELETE;
+import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
+import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
+import javax.ws.rs.QueryParam;
 import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
 import javax.ws.rs.core.Response.Status;
 
+import org.fenixedu.bennu.core.domain.User;
+import org.fenixedu.bennu.core.domainbrowser.ClassInspector;
+import org.fenixedu.bennu.core.domainbrowser.EditSession;
+import org.fenixedu.bennu.core.domainbrowser.EditSession.OperationFailedException;
+import org.fenixedu.bennu.core.domainbrowser.EditSession.SessionLostException;
+import org.fenixedu.bennu.core.domainbrowser.EditSession.UnconfirmedFailuresException;
+import org.fenixedu.bennu.core.domainbrowser.EditSessions;
+import org.fenixedu.bennu.core.domainbrowser.ObjectInspector;
 import org.fenixedu.bennu.core.groups.Group;
 import org.fenixedu.bennu.core.rest.BennuRestResource;
-
-import pt.ist.fenixframework.DomainObject;
-import pt.ist.fenixframework.FenixFramework;
-import pt.ist.fenixframework.ValueTypeSerializer;
-import pt.ist.fenixframework.core.AbstractDomainObject;
-import pt.ist.fenixframework.dml.DomainClass;
-import pt.ist.fenixframework.dml.DomainEntity;
-import pt.ist.fenixframework.dml.ModifiableEntity;
-import pt.ist.fenixframework.dml.Modifier;
-import pt.ist.fenixframework.dml.Role;
-import pt.ist.fenixframework.dml.Slot;
-import pt.ist.fenixframework.dml.ValueType;
+import org.fenixedu.bennu.core.util.CoreConfiguration;
+import org.fenixedu.commons.i18n.I18N;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 
+import pt.ist.fenixframework.DomainObject;
+import pt.ist.fenixframework.FenixFramework;
+
+/**
+ * Navigation and edition of domain objects, for managers.
+ *
+ * Changes are made within an edit session. The methods that read objects accept the id of the session, to see its uncommitted
+ * changes.
+ *
+ * The JSON is returned as text because the JSON writer of the REST API leaves out nulls, which would change the values shown (and
+ * then saved) by the interface.
+ */
 @Path("/bennu-core/domain-browser")
+@Produces(MediaType.APPLICATION_JSON)
 public class DomainBrowserResource extends BennuRestResource {
 
+    /** Not one of the constants of JAX-RS: the request is fine, but the object refused it. */
+    private static final int UNPROCESSABLE_ENTITY = 422;
+
     @GET
-    @Path("/{oid}")
-    @Produces(MediaType.APPLICATION_JSON)
-    public JsonElement viewObject(@PathParam("oid") String oid) {
-        accessControl(Group.managers());
-        if (oid == null) {
-            throw new WebApplicationException(Status.NOT_FOUND);
-        }
+    public String start() {
+        User user = manager();
+        JsonObject json = new JsonObject();
+        json.addProperty("root", FenixFramework.getDomainRoot().getExternalId());
+        json.addProperty("username", user.getUsername());
+        json.addProperty("name", user.getDisplayName());
+        json.addProperty("avatarUrl", user.getProfile() == null ? null : user.getProfile().getAvatarUrl());
+        json.addProperty("locale", I18N.getLocale().toLanguageTag());
+        JsonArray locales = new JsonArray();
+        CoreConfiguration.supportedLocales().forEach(locale -> {
+            JsonObject language = new JsonObject();
+            language.addProperty("tag", locale.toLanguageTag());
+            String name = locale.getDisplayLanguage(locale);
+            language.addProperty("name", name.substring(0, 1).toUpperCase(locale) + name.substring(1));
+            locales.add(language);
+        });
+        json.add("supportedLocales", locales);
+        json.add("session", EditSessions.find(user).<JsonElement> map(EditSession::json).orElse(JsonNull.INSTANCE));
+        return json.toString();
+    }
 
-        DomainObject obj = FenixFramework.getDomainObject(oid);
+    // Classes
 
-        if (FenixFramework.isDomainObjectValid(obj)) {
-            return describeObject(obj);
-        }
-
-        throw new WebApplicationException(Status.NOT_FOUND);
+    @GET
+    @Path("/classes")
+    public String classes(@QueryParam("query") String query) {
+        manager();
+        return ClassInspector.search(query).toString();
     }
 
     @GET
-    @Path("/{oid}/{role}/count")
-    @Produces(MediaType.APPLICATION_JSON)
-    public JsonObject relationCounts(@PathParam("oid") String oid, @PathParam("role") String role) {
-        accessControl(Group.managers());
-        if (oid == null) {
-            throw new WebApplicationException(Status.NOT_FOUND);
-        }
+    @Path("/classes/{name}")
+    public String describeClass(@PathParam("name") String name) {
+        manager();
+        return ClassInspector.describe(name).orElseThrow(() -> error(Status.NOT_FOUND.getStatusCode(), "notFound", null))
+                .toString();
+    }
 
-        DomainObject obj = FenixFramework.getDomainObject(oid);
-        if (FenixFramework.isDomainObjectValid(obj)) {
-            DomainClass domClass = FenixFramework.getDomainModel().findClass(obj.getClass().getName());
-            Role roleSlot = domClass.findRoleSlot(role);
-            if (roleSlot == null) {
-                throw new WebApplicationException(Status.NOT_FOUND);
-            }
+    // Objects
 
-            Set<DomainObject> objects = getRelationSet(obj, roleSlot);
-            if (objects == null) {
-                throw new WebApplicationException(Status.INTERNAL_SERVER_ERROR);
-            }
+    @GET
+    @Path("/objects/{oid}")
+    public String viewObject(@PathParam("oid") String oid, @QueryParam("session") String session) {
+        return read(session, () -> ObjectInspector.describe(object(oid)).toString());
+    }
+
+    @GET
+    @Path("/objects/{oid}/methods")
+    public String methods(@PathParam("oid") String oid, @QueryParam("session") String session) {
+        return read(session, () -> ObjectInspector.methods(object(oid)).toString());
+    }
+
+    @GET
+    @Path("/objects/{oid}/slots/{slot}/content")
+    @Produces(MediaType.APPLICATION_OCTET_STREAM)
+    public Response content(@PathParam("oid") String oid, @PathParam("slot") String slot, @QueryParam("session") String session) {
+        byte[] content = read(session, () -> ObjectInspector.binaryContent(object(oid), slot)
+                .orElseThrow(() -> error(Status.NOT_FOUND.getStatusCode(), "notFound", null)));
+        return Response.ok(content).header("Content-Disposition", "attachment; filename=\"" + oid + "-" + slot + "\"").build();
+    }
+
+    @GET
+    @Path("/objects/{oid}/relations/{role}")
+    public String relation(@PathParam("oid") String oid, @PathParam("role") String role, @QueryParam("query") String query,
+            @QueryParam("skip") @DefaultValue("0") int skip, @QueryParam("limit") @DefaultValue("25") int limit,
+            @QueryParam("session") String session) {
+        return read(session, () -> ObjectInspector.relation(object(oid), role, query, Math.max(0, skip),
+                Math.max(1, Math.min(limit, 200))).toString());
+    }
+
+    @GET
+    @Path("/objects/{oid}/relations/{role}/count")
+    public String relationCount(@PathParam("oid") String oid, @PathParam("role") String role,
+            @QueryParam("session") String session) {
+        return read(session, () -> {
             JsonObject json = new JsonObject();
             json.addProperty("name", role);
-            json.addProperty("size", objects.size());
-            return json;
-        }
-
-        throw new WebApplicationException(Status.NOT_FOUND);
+            json.addProperty("size", ObjectInspector.relationSize(object(oid), role));
+            return json.toString();
+        });
     }
 
-    @GET
-    @Path("/{oid}/{role}")
-    @Produces(MediaType.APPLICATION_JSON)
-    public JsonArray showRelation(@PathParam("oid") String oid, @PathParam("role") String role) {
-        accessControl(Group.managers());
-        if (oid == null) {
-            throw new WebApplicationException(Status.NOT_FOUND);
-        }
-        DomainObject obj = FenixFramework.getDomainObject(oid);
-        if (FenixFramework.isDomainObjectValid(obj)) {
-            DomainClass domClass = FenixFramework.getDomainModel().findClass(obj.getClass().getName());
-            Role roleSlot = domClass.findRoleSlot(role);
-            if (roleSlot == null) {
-                throw new WebApplicationException(Status.NOT_FOUND);
-            }
+    // Edit session
 
-            Set<DomainObject> objects = getRelationSet(obj, roleSlot);
-            if (objects == null) {
-                throw new WebApplicationException(Status.INTERNAL_SERVER_ERROR);
-            }
-            JsonArray array = new JsonArray();
-            for (DomainObject domainObject : objects) {
-                JsonObject json = new JsonObject();
-                json.addProperty("type", domainObject.getClass().getName());
-                json.addProperty("oid", domainObject.getExternalId());
-                array.add(json);
-            }
-            return array;
-        }
-
-        throw new WebApplicationException(Status.NOT_FOUND);
+    @POST
+    @Path("/session")
+    public String openSession() {
+        return EditSessions.open(manager()).json().toString();
     }
 
-    private JsonObject describeObject(DomainObject obj) {
+    /**
+     * Performs one operation. The body has its {@code operation} and what it needs: {@code object} or {@code class},
+     * {@code field}, {@code value}, {@code method} and {@code arguments}.
+     *
+     * @return the updated session and, for invocations, the result
+     */
+    @POST
+    @Path("/session/{id}/operations")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public String perform(@PathParam("id") String id, JsonElement body) {
+        EditSession session = session(manager(), id);
         JsonObject json = new JsonObject();
-
-        json.addProperty("oid", obj.getExternalId());
-        json.addProperty("type", obj.getClass().getName());
-
-        DomainClass domClass = FenixFramework.getDomainModel().findClass(obj.getClass().getName());
-
-        json.add("modifiers", modifiers(domClass));
-
-        DomainEntity superclass = domClass.getSuperclass();
-        if (superclass != null) {
-            json.addProperty("superclass", superclass.getFullName());
-        }
-
-        JsonArray slots = new JsonArray();
-        for (DomainClass dc = domClass; dc != null; dc = (DomainClass) dc.getSuperclass()) {
-            for (final Slot slot : dc.getSlotsList()) {
-                JsonObject slotJson = new JsonObject();
-                slotJson.addProperty("name", slot.getName());
-                slotJson.addProperty("type", slot.getSlotType().getFullname());
-                Object value = getSlotValue(obj, slot);
-                if (value instanceof byte[]) {
-                    value = Base64.getEncoder().encodeToString((byte[]) value);
-                }
-                slotJson.addProperty("value", Objects.toString(value, null));
-                slotJson.add("modifiers", modifiers(slot));
-                slots.add(slotJson);
-            }
-        }
-
-        json.add("slots", slots);
-
-        JsonArray relationSlots = new JsonArray();
-        for (Role role : getRoles(domClass, true)) {
-            JsonObject roleJson = new JsonObject();
-
-            roleJson.addProperty("name", role.getName());
-            roleJson.addProperty("type", role.getType().getFullName());
-            roleJson.addProperty("value", getRelationSlot(obj, role));
-            roleJson.add("modifiers", modifiers(role));
-
-            relationSlots.add(roleJson);
-        }
-        json.add("relationSlots", relationSlots);
-
-        JsonArray relationSets = new JsonArray();
-        for (Role role : getRoles(domClass, false)) {
-            JsonObject roleJson = new JsonObject();
-
-            roleJson.addProperty("name", role.getName());
-            roleJson.addProperty("type", role.getType().getFullName());
-            roleJson.add("modifiers", modifiers(role));
-
-            relationSets.add(roleJson);
-        }
-        json.add("relationSets", relationSets);
-
-        return json;
-    }
-
-    private JsonElement modifiers(ModifiableEntity entity) {
-        JsonArray array = new JsonArray();
-        for (Modifier modifier : entity.getModifiers()) {
-            array.add(new JsonPrimitive(modifier.name()));
-        }
-        return array;
-    }
-
-    private String getRelationSlot(final DomainObject domainObject, final Role role) {
-        final Method method = getMethod(domainObject, role.getName());
-        if (method != null) {
-            try {
-                DomainObject obj = (DomainObject) method.invoke(domainObject);
-                return obj == null ? null : obj.getExternalId();
-            } catch (IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
-                return "!!EXCEPTION!! " + e.getMessage();
-            }
-        }
-        return null;
-    }
-
-    private Object getSlotValue(final DomainObject domainObject, final Slot slot) {
-        final Method method = getMethod(domainObject, slot.getName());
-        if (method != null) {
-            try {
-                Object value = method.invoke(domainObject);
-                ValueType vt = slot.getSlotType();
-                if (vt.isBuiltin() || vt.isEnum() || value == null) {
-                    return value;
-                }
-                return getPrimitiveValueFor(vt, value);
-            } catch (IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
-                return "!!EXCEPTION!! " + e.getMessage();
-            }
-        }
-        return null;
-    }
-
-    private Object getPrimitiveValueFor(ValueType vt, Object value) {
         try {
-            Method method =
-                    ValueTypeSerializer.class.getDeclaredMethod("serialize$" + vt.getDomainName().replace('.', '$'),
-                            Class.forName(vt.getBaseType().getFullname()));
-            return method.invoke(null, value);
-        } catch (Exception e) {
-            return null;
+            json.add("result", perform(session, body.getAsJsonObject()));
+        } catch (OperationFailedException e) {
+            throw error(UNPROCESSABLE_ENTITY, "operationFailed", e.getMessage(), session);
+        } catch (SessionLostException e) {
+            throw sessionLost(e, session);
+        } catch (IllegalArgumentException | IllegalStateException | ClassCastException e) {
+            throw error(Status.BAD_REQUEST.getStatusCode(), "invalid", e.getMessage(), session);
+        }
+        json.add("session", session.json());
+        return json.toString();
+    }
+
+    private JsonElement perform(EditSession session, JsonObject body) {
+        String object = string(body, "object");
+        String field = string(body, "field");
+        JsonArray arguments = body.has("arguments") ? body.getAsJsonArray("arguments") : new JsonArray();
+        switch (String.valueOf(string(body, "operation"))) {
+        case "SET_SLOT":
+            session.setSlot(object, field, body.get("value"));
+            return JsonNull.INSTANCE;
+        case "SET_RELATION":
+            session.setRelation(object, field, string(body, "value"));
+            return JsonNull.INSTANCE;
+        case "ADD":
+            session.addToRelation(object, field, string(body, "value"));
+            return JsonNull.INSTANCE;
+        case "REMOVE":
+            session.removeFromRelation(object, field, string(body, "value"));
+            return JsonNull.INSTANCE;
+        case "INVOKE":
+            return session.invoke(object, string(body, "method"), arguments);
+        case "INVOKE_STATIC":
+            return session.invokeStatic(string(body, "class"), string(body, "method"), arguments);
+        case "CREATE":
+            return session.create(string(body, "class"), string(body, "method"), arguments);
+        case "DELETE":
+            session.delete(object);
+            return JsonNull.INSTANCE;
+        default:
+            throw new IllegalArgumentException("Unknown operation");
         }
     }
 
-    protected Method getMethod(final DomainObject domainObject, final String slotName) {
-        final String methodName = "get" + Character.toUpperCase(slotName.charAt(0)) + slotName.substring(1);
-        if (domainObject != null && methodName != null && !methodName.isEmpty()) {
-            Class<?> clazz = domainObject.getClass();
-            while (clazz != AbstractDomainObject.class) {
-                try {
-                    Method method = clazz.getDeclaredMethod(methodName);
-                    method.setAccessible(true);
-                    return method;
-                } catch (NoSuchMethodException | SecurityException e) {
-                }
-                clazz = clazz.getSuperclass();
-            }
-        }
-        return null;
+    private static String string(JsonObject body, String name) {
+        JsonElement value = body.get(name);
+        return value == null || value.isJsonNull() ? null : value.getAsString();
     }
 
-    @SuppressWarnings("unchecked")
-    private Set<DomainObject> getRelationSet(final DomainObject domainObject, final Role role) {
-        final Method method = getMethod(domainObject, role.getName() + "Set");
-        if (method != null) {
-            try {
-                return (Set<DomainObject>) method.invoke(domainObject);
-            } catch (final Exception e) {
-                return null;
-            }
+    @POST
+    @Path("/session/{id}/commit")
+    public String commit(@PathParam("id") String id, @QueryParam("acceptFailures") boolean acceptFailures) {
+        EditSession session = session(manager(), id);
+        try {
+            session.commit(acceptFailures);
+            return session.json().toString();
+        } catch (UnconfirmedFailuresException e) {
+            throw error(Status.CONFLICT.getStatusCode(), "unconfirmedFailures", null, session);
+        } catch (SessionLostException e) {
+            throw sessionLost(e, session);
         }
-        return null;
     }
 
-    private Set<Role> getRoles(final DomainClass domainClass, boolean one) {
-        final Set<Role> result = new HashSet<Role>();
-        for (DomainClass dc = domainClass; dc != null; dc = (DomainClass) dc.getSuperclass()) {
-            for (final Role role : dc.getRoleSlotsList()) {
-                //Roles without name are unidirectional and should be skipped
-                if (role.getName() == null) {
-                    continue;
-                }
-                if (one ? (role.getMultiplicityUpper() == 1) : (role.getMultiplicityUpper() != 1)) {
-                    result.add(role);
-                }
-            }
+    @DELETE
+    @Path("/session/{id}")
+    public String abort(@PathParam("id") String id) {
+        EditSession session = session(manager(), id);
+        session.abort();
+        return session.json().toString();
+    }
+
+    // Support
+
+    private User manager() {
+        return accessControl(Group.managers());
+    }
+
+    private DomainObject object(String oid) {
+        return ObjectInspector.find(oid).orElseThrow(() -> error(Status.NOT_FOUND.getStatusCode(), "notFound", null));
+    }
+
+    private EditSession session(User user, String id) {
+        return EditSessions.find(user, id).orElseThrow(() -> error(Status.GONE.getStatusCode(), "sessionNotFound", null));
+    }
+
+    private <T> T read(String sessionId, Supplier<T> reader) {
+        User user = manager();
+        EditSession session = sessionId == null ? null : session(user, sessionId);
+        try {
+            return session == null ? reader.get() : session.call(reader);
+        } catch (SessionLostException e) {
+            throw sessionLost(e, session);
+        } catch (IllegalArgumentException e) {
+            throw error(Status.BAD_REQUEST.getStatusCode(), "invalid", e.getMessage());
         }
-        return result;
+    }
+
+    private static WebApplicationException sessionLost(SessionLostException e, EditSession session) {
+        return error(Status.CONFLICT.getStatusCode(), "sessionLost", e.getMessage(), session);
+    }
+
+    private static WebApplicationException error(int status, String code, String message) {
+        return error(status, code, message, null);
+    }
+
+    /** The code tells the interface which text to show, and the message has the details. */
+    private static WebApplicationException error(int status, String code, String message, EditSession session) {
+        JsonObject json = new JsonObject();
+        json.addProperty("error", code);
+        json.addProperty("message", message);
+        if (session != null) {
+            json.add("session", session.json());
+        }
+        return new WebApplicationException(
+                Response.status(status).type(MediaType.APPLICATION_JSON_TYPE).entity(json.toString()).build());
     }
 
 }
